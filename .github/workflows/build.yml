@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +26,13 @@ jobs:
         with:
           name: aod-keeper-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK as the "latest" release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk AOD-Keeper-debug.apk
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest AOD-Keeper-debug.apk \
+            --title "Latest debug build" \
+            --notes "Debug APK built from ${GITHUB_SHA}. Install, pair once, then use the AOD fix tile after each reboot." \
+            --prerelease
