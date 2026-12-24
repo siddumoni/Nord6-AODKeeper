@@ -38,7 +38,9 @@ android {
 dependencies {
     implementation("com.github.MuntashirAkon:libadb-android:3.1.1")
     implementation("org.conscrypt:conscrypt-android:2.5.3")
-    // libadb-android already brings bcprov-jdk15to18; keep a single copy of bcprov.
+    // libadb-android ships bcprov-jdk15to18 at runtime only; compile against the same API.
+    compileOnly("org.bouncycastle:bcprov-jdk18on:1.81")
+    // Keep a single copy of bcprov at runtime.
     implementation("org.bouncycastle:bcpkix-jdk18on:1.81") {
         exclude(group = "org.bouncycastle", module = "bcprov-jdk18on")
         exclude(group = "org.bouncycastle", module = "bcutil-jdk18on")
