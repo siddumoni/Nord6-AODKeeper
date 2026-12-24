@@ -4,6 +4,7 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.provider.Settings
+import java.io.IOException
 
 /** Connects to this phone's own Wireless debugging and runs the keep-AOD-on debug command. */
 object AodRunner {
@@ -84,9 +85,25 @@ object AodRunner {
                 }
             }
             val stream = manager.openStream("shell:$COMMAND")
-            val output = stream.openInputStream().bufferedReader().readText().trim()
-            stream.close()
-            log(if (output.isEmpty()) "Done." else "Done. Output: $output")
+            // The shell closes the stream when the command ends, which this library reports as an
+            // IOException("Stream closed") instead of end-of-file. Treat that as normal completion.
+            val output = StringBuilder()
+            try {
+                val reader = stream.openInputStream().bufferedReader()
+                val buffer = CharArray(1024)
+                while (true) {
+                    val count = reader.read(buffer)
+                    if (count < 0) break
+                    output.append(buffer, 0, count)
+                }
+            } catch (_: IOException) {
+            }
+            try {
+                stream.close()
+            } catch (_: IOException) {
+            }
+            val text = output.toString().trim()
+            log(if (text.isEmpty()) "Done. Command sent." else "Done. Output: $text")
             return true
         } catch (e: Throwable) {
             log("Error: ${describe(e)}")
