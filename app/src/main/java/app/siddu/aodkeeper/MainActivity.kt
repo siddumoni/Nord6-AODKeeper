@@ -11,6 +11,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.io.File
 
 class MainActivity : Activity() {
 
@@ -18,6 +19,17 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Keep the last crash so it can be shown on the next launch.
+        val crashFile = File(filesDir, "crash.txt")
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, error ->
+            try {
+                crashFile.writeText(AodRunner.describe(error, 25))
+            } catch (_: Throwable) {
+            }
+            previousHandler?.uncaughtException(thread, error)
+        }
 
         val pad = (16 * resources.displayMetrics.density).toInt()
         val root = LinearLayout(this).apply {
@@ -72,7 +84,12 @@ class MainActivity : Activity() {
         })
 
         logView = text("", 13f)
+        logView.setTextIsSelectable(true)
         root.addView(logView)
+        if (crashFile.exists()) {
+            log("Last crash:\n" + crashFile.readText())
+            crashFile.delete()
+        }
 
         val scroll = ScrollView(this).apply { addView(root) }
         scroll.setOnApplyWindowInsetsListener { v, insets ->
@@ -105,6 +122,12 @@ class MainActivity : Activity() {
     }
 
     private fun background(block: () -> Unit) {
-        Thread { block() }.start()
+        Thread {
+            try {
+                block()
+            } catch (t: Throwable) {
+                log(AodRunner.describe(t))
+            }
+        }.start()
     }
 }

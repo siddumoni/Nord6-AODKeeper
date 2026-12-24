@@ -14,6 +14,12 @@ object AodRunner {
     private const val PREFS = "aodkeeper"
     private const val KEY_TURN_OFF = "turn_off_wireless_debugging"
 
+    /** Short, copy-pasteable description of an error, including Errors that are not Exceptions. */
+    fun describe(t: Throwable, lines: Int = 8): String =
+        "${t.javaClass.name}: ${t.message}\n" +
+            t.stackTrace.take(lines).joinToString("\n") { "  at $it" } +
+            (t.cause?.let { "\nCaused by: ${it.javaClass.name}: ${it.message}" } ?: "")
+
     fun turnOffAfter(context: Context): Boolean =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_TURN_OFF, false)
 
@@ -45,8 +51,8 @@ object AodRunner {
             val ok = AdbManager.get(context).pair("127.0.0.1", port, code)
             log(if (ok) "Paired. You can now run the fix." else "Pairing failed.")
             ok
-        } catch (e: Exception) {
-            log("Pairing error: ${e.message ?: e.javaClass.simpleName}")
+        } catch (e: Throwable) {
+            log("Pairing error: ${describe(e)}")
             false
         }
     }
@@ -82,8 +88,8 @@ object AodRunner {
             stream.close()
             log(if (output.isEmpty()) "Done." else "Done. Output: $output")
             return true
-        } catch (e: Exception) {
-            log("Error: ${e.message ?: e.javaClass.simpleName}")
+        } catch (e: Throwable) {
+            log("Error: ${describe(e)}")
             return false
         } finally {
             try {
