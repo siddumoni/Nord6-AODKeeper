@@ -41,5 +41,6 @@ dependencies {
     // libadb-android already brings bcprov-jdk15to18; keep a single copy of bcprov.
     implementation("org.bouncycastle:bcpkix-jdk18on:1.81") {
         exclude(group = "org.bouncycastle", module = "bcprov-jdk18on")
+        exclude(group = "org.bouncycastle", module = "bcutil-jdk18on")
     }
 }
