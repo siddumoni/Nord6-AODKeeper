@@ -20,8 +20,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.10.2"
+      - name: Show resolved BouncyCastle modules
+        run: gradle :app:dependencies --configuration debugRuntimeClasspath --no-daemon | grep -i -E "bouncycastle|libadb|conscrypt" | sort -u
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon
+      - name: Verify required classes are packaged in the APK
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          AN=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/apkanalyzer | head -1)
+          "$AN" dex packages --defined-only "$APK" > /tmp/classes.txt
+          missing=0
+          for c in \
+            org.bouncycastle.asn1.misc.MiscObjectIdentifiers \
+            org.bouncycastle.asn1.x500.X500Name \
+            org.bouncycastle.operator.jcajce.JcaContentSignerBuilder \
+            org.bouncycastle.operator.DefaultSignatureAlgorithmIdentifierFinder \
+            org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder \
+            org.bouncycastle.cert.jcajce.JcaX509CertificateConverter \
+            org.conscrypt.Conscrypt \
+            io.github.muntashirakon.adb.AbsAdbConnectionManager; do
+            if grep -q "$c" /tmp/classes.txt; then echo "ok      $c"; else echo "MISSING $c"; missing=1; fi
+          done
+          exit $missing
       - uses: actions/upload-artifact@v4
         with:
           name: aod-keeper-debug
@@ -30,9 +50,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk AOD-Keeper-debug.apk
+          NAME="AOD-Keeper-build${GITHUB_RUN_NUMBER}.apk"
+          cp app/build/outputs/apk/debug/app-debug.apk "$NAME"
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest AOD-Keeper-debug.apk \
-            --title "Latest debug build" \
-            --notes "Debug APK built from ${GITHUB_SHA}. Install, pair once, then use the AOD fix tile after each reboot." \
+          gh release create latest "$NAME" \
+            --title "Latest debug build (#${GITHUB_RUN_NUMBER})" \
+            --notes "Build #${GITHUB_RUN_NUMBER} from ${GITHUB_SHA}. The app title shows the build version." \
             --prerelease

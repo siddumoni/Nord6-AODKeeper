@@ -37,7 +37,12 @@ class MainActivity : Activity() {
             setPadding(pad, pad, pad, pad)
         }
 
-        root.addView(text("AOD Keeper", 22f))
+        val version = try {
+            packageManager.getPackageInfo(packageName, 0).versionName
+        } catch (_: Exception) {
+            "?"
+        }
+        root.addView(text("AOD Keeper  v$version", 22f))
         root.addView(
             text(
                 "1. Pair once: Developer options > Wireless debugging > Pair device with " +

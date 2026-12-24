@@ -11,8 +11,8 @@ android {
         applicationId = "app.siddu.aodkeeper"
         minSdk = 30 // Wireless debugging exists from Android 11 (API 30)
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 1
+        versionName = "1.0-build" + (System.getenv("GITHUB_RUN_NUMBER") ?: "local")
     }
 
     // Fixed debug key so new builds install over the old one (keeps the pairing data).
